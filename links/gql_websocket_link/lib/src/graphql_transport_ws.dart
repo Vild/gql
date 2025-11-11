@@ -341,6 +341,10 @@ class TransportWsClientOptions {
   /// @default [Duration.zero]
   final Duration keepAlive;
 
+  /// If true and keepAlive != Duration.zero, the client will not close the socket on CompleteMessage
+  /// @default true - For backwards compatibility
+  final bool keepAliveBlockClosing;
+
   /// The amount of time for which the client will wait
   /// for `ConnectionAck` message.
   ///
@@ -476,6 +480,7 @@ class TransportWsClientOptions {
     this.onNonLazyError = print,
     this.lazyCloseTimeout = Duration.zero,
     this.keepAlive = Duration.zero,
+    this.keepAliveBlockClosing = true,
     this.connectionAckWaitTimeout = Duration.zero,
     this.disablePong = false,
     this.retryAttempts = 0,
@@ -965,7 +970,7 @@ class _ConnectionState {
         // wait for
         released.then((_) {
           // if released, no other operations, and not keep alive, wait for the socket to close
-          if (locks == 0 && options.keepAlive == Duration.zero) {
+          if (locks == 0 && (!options.keepAliveBlockClosing || options.keepAlive == Duration.zero)) {
             // and if no more locks are present, complete the connection
             final complete = () {
               isOpen = false;
